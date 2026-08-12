@@ -176,7 +176,7 @@ namespace molytho::utils {
     }
 
     namespace systemd {
-        std::string escape_systemd_string(std::string_view str, bool start_of_string) {
+        std::string escape_string(std::string_view str, bool start_of_string) {
             if (str.empty()) {
                 return {};
             }
