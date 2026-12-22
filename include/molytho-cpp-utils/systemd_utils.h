@@ -18,6 +18,7 @@ namespace molytho::utils {
             std::string working_directory;
             std::string unit_name;
             std::string slice;
+            bool wait;
         };
 
         void spawn_as_service(spawn_context context);

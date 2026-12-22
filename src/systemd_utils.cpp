@@ -9,6 +9,7 @@
 #include <string>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "molytho-cpp-utils/checked_c_call.h"
@@ -48,8 +49,9 @@ namespace {
 
         static constexpr zstring_view WorkingDirectoryPrefixString = "--property=WorkingDirectory=";
         static constexpr zstring_view EnvironmentPrefixString      = "--property=Environment=";
+        static constexpr zstring_view WaitOption                   = "--wait";
 
-        void make_args(std::vector<const char *> &args, spawn_context &context) const final {
+        void make_args(std::vector<const char *> &args, spawn_context &context) const override {
             args.reserve(args.size() + StaticOptions.size() + context.environ.size() + 1);
 
             std::ranges::transform(StaticOptions, std::back_inserter(args), [](const auto &view) {
@@ -66,6 +68,10 @@ namespace {
                     WorkingDirectoryPrefixString.begin(),
                     WorkingDirectoryPrefixString.end());
                 args.push_back(context.working_directory.c_str());
+            }
+
+            if (context.wait) {
+                args.push_back(WaitOption.c_str());
             }
         }
     };
@@ -131,7 +137,7 @@ namespace {
         return res;
     }
 
-    pid_t spawn(const make_parameters &impl, const char *const argv[], const char *const envp[],
+    void spawn(const make_parameters &impl, const char *const argv[], const char *const envp[],
         spawn_context &context) {
         assert(argv[0] != nullptr);
         pid_t pid = check_ge_zero(fork());
@@ -143,7 +149,9 @@ namespace {
             std::abort();
         } else {
             // Parent
-            return pid;
+            if (context.wait) {
+                waitpid(pid, nullptr, 0);
+            }
         }
     }
 
